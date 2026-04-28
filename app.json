@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "CitruSpecs",
+    "slug": "citruspecs",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.png", 
+      "resizeMode": "contain",
+      "backgroundColor": "#3B6D11"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.citruspecs.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#3B6D11"
+      },
+      "package": "com.citruspecs.app",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CitruSpecs needs access to your photos to analyze leaf images.",
+          "cameraPermission": "CitruSpecs needs camera access to photograph Kabuyaw leaves."
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "citruspecs",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

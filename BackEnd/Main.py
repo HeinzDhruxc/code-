@@ -1,169 +1,182 @@
 from flask import Flask, request, jsonify
-import base64
+from flask_cors import CORS
 import os
-import random
+import uuid
+import cv2
+import numpy as np
+import tensorflow as tf
 
 app = Flask(__name__)
+CORS(app)
+
+@app.route('/')
+def home():
+    return "Backend is running!"
+
+@app.route('/analyze-soil-climate', methods=['POST'])
+def analyze_soil_climate():
+
+    data = request.json
+
+    soil_data = {
+        "ph": float(data.get("ph", 0)),
+        "organicMatter": float(data.get("organicMatter", 0)),
+        "drainage": float(data.get("drainage", 0))
+    }
+
+    climate_data = {
+        "temperature": float(data.get("temperature", 0)),
+        "humidity": float(data.get("humidity", 0)),
+        "rainfall": float(data.get("rainfall", 0)),
+        "elevation": float(data.get("elevation", 0))
+    }
+
+    leaf_confidence = 0.0
+
+    score = compute_score(
+        leaf_confidence,
+        soil_data,
+        climate_data
+    )
+
+    decision = rule_based(score)
+
+    return jsonify({
+        "status": "ok",
+        "leafScore": 0,
+        "score": score,
+        "decision": decision
+    })
+# =========================             ^
+# this is only a temporary -------------|
+# =========================
+
 
 UPLOAD_FOLDER = "Uploads/temp_images"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# =========================
-# STEP 1: CNN (Leaf Detection)
-# =========================
-def cnn_detect_leaf(image_data):
-    """
-    Replace this with real model (TensorFlow / PyTorch)
-    For demo: simulate citrus hystrix detection
-    """
-
-    # Simulated output
-    possible = [
-        {"label": "citrus_hystrix", "confidence": 0.85},
-        {"label": "mango_leaf", "confidence": 0.60},
-        {"label": "unknown", "confidence": 0.40}
-    ]
-
-    return random.choice(possible)
-
+# Load the pre-trained model
+MODEL_PATH = os.path.join("Model", "leaf_model.h5")
+model = tf.keras.models.load_model(MODEL_PATH)
 
 # =========================
-# STEP 2: THRESHOLD + VALIDATION
+# CNN (Green Detection)
 # =========================
-def validate_leaf(cnn_result):
-    if cnn_result["label"] != "citrus_hystrix":
-        return False, "Invalid leaf detected. Please capture a Citrus hystrix leaf."
+class_names = ["citrus_hystrix", "invalid"]
 
-    if cnn_result["confidence"] < 0.75:
-        return False, "Low confidence image. Please retake more clearly."
+def cnn_detect_leaf(path):
 
-    return True, "Valid citrus leaf"
+    img = tf.keras.preprocessing.image.load_img(
+        path,
+        target_size=(224,224)
+    )
 
+    img_array = tf.keras.preprocessing.image.img_to_array(img)
+    img_array = img_array / 255.0
+    img_array = np.expand_dims(img_array, axis=0)
+
+    prediction = model.predict(img_array)
+
+    confidence = np.max(prediction)
+    label = class_names[np.argmax(prediction)]
+
+    return {
+        "label": label,
+        "confidence": round(float(confidence), 2)
+    }
+# =========================
+# BLUR DETECTION
+# =========================
+def is_blurry(path):
+    img = cv2.imread(path, 0)
+    variance = cv2.Laplacian(img, cv2.CV_64F).var()
+    return variance < 100
 
 # =========================
-# STEP 3: SOIL VALIDATION (Ribbon Test Required)
+# VALIDATION
 # =========================
+def validate_leaf(cnn_result, path):
 
-def detect_soil_ribbon(image_data):
-    """
-    Replace with real model later.
-    For now: simulate ribbon test detection
-    """
+    valid = (
+        not is_blurry(path)
+        and cnn_result["label"] == "citrus_hystrix"
+        and cnn_result["confidence"] >= 0.75
+    )
 
-    possible = [
-        {"type": "loam", "confidence": 0.85},
-        {"type": "clay", "confidence": 0.80},
-        {"type": "invalid", "confidence": 0.40}
-    ]
+    if not valid:
+        return False, (
+            "Incorrect image detected. "
+            "Please capture a clear, Citrus hystrix leaf and try again."
+        )
 
-    import random
-    return random.choice(possible) 
+    return True, "Valid leaf"
 
+# =========================
+# SOIL VALIDATION
+# =========================
 def validate_soil(data):
-    soil_type = data.get("soilType")
-    ph = data.get("ph")
-    organic = data.get("organicMatter")
-    drainage = data.get("drainage")
+    if not data.get("soilType"):
+        return False, "Soil type required"
 
-    if not soil_type:
-        return False, "Soil type is required (Ribbon test)."
+    if not data.get("ph") or not data.get("organicMatter") or not data.get("drainage"):
+        return False, "Complete soil inputs required"
 
-    if ph is None or organic is None or drainage is None:
-        return False, "Complete soil inputs required."
-
-    return True, "Soil valid"
-
-def validate_soil_scan(result):
-    if result["type"] == "invalid":
-        return False, "Soil scan failed. Perform ribbon test properly."
-
-    if result["confidence"] < 0.7:
-        return False, "Low confidence soil detection. Please rescan."
-
-    return True, "Soil scan valid"
+    return True, "OK"
 
 # =========================
-# STEP 4: CLIMATE VALIDATION
+# CLIMATE VALIDATION
 # =========================
 def validate_climate(data):
     required = ["temperature", "humidity", "rainfall", "elevation"]
 
     for field in required:
         if data.get(field) is None:
-            return False, f"{field} is required."
+            return False, f"{field} required"
 
-    return True, "Climate valid"
-
+    return True, "OK"
 
 # =========================
-# STEP 5: WEIGHTED SCORING
+# SCORING
 # =========================
 def compute_score(cnn_conf, soil, climate):
-    """
-    Weighted scoring:
-    CNN = 50%
-    Soil = 25%
-    Climate = 25%
-    """
 
-    soil_score = (soil["ph"] / 10 + soil["organicMatter"] / 10 + soil["drainage"] / 10) / 3
-    climate_score = (climate["temperature"] / 40 + climate["humidity"] / 100) / 2
+    soil_score = (soil["ph"]/10 + soil["organicMatter"]/10 + soil["drainage"]/10)/3
+    climate_score = (climate["temperature"]/40 + climate["humidity"]/100)/2
 
-    final_score = (cnn_conf * 0.5) + (soil_score * 0.25) + (climate_score * 0.25)
-
-    return round(final_score, 2)
-
+    return round((cnn_conf*0.5) + (soil_score*0.25) + (climate_score*0.25), 2)
 
 # =========================
-# STEP 6: RULE-BASED DECISION
+# DECISION
 # =========================
 def rule_based(score):
     if score >= 0.8:
-        return "High Suitability – Optimal for Citrus Hystrix"
+        return "High Suitability"
     elif score >= 0.6:
-        return "Moderate Suitability – Monitor Conditions"
-    else:
-        return "Low Suitability – Not Recommended"
-
+        return "Moderate Suitability"
+    return "Low Suitability"
 
 # =========================
 # MAIN API
 # =========================
 @app.route('/analyze', methods=['POST'])
 def analyze():
-    data = request.json
 
-    # =========================
-    # IMAGE HANDLING
-    # =========================
-    image_base64 = data.get("image")
+    if 'file' not in request.files:
+        return jsonify({"status": "error", "message": "Image required"})
 
-    if not image_base64:
-        return jsonify({
-            "status": "error",
-            "message": "Leaf image is required."
-        })
+    file = request.files['file']
 
-    try:
-        image_bytes = base64.b64decode(image_base64)
-        path = os.path.join(UPLOAD_FOLDER, "leaf.jpg")
-        with open(path, "wb") as f:
-            f.write(image_bytes)
-    except:
-        return jsonify({
-            "status": "error",
-            "message": "Invalid image format."
-        })
+    filename = f"{uuid.uuid4()}.jpg"
+    path = os.path.join(UPLOAD_FOLDER, filename)
+    file.save(path)
 
-    # =========================
+    data = request.form
+
     # STEP 1: CNN
-    # =========================
-    cnn_result = cnn_detect_leaf(image_base64)
+    cnn_result = cnn_detect_leaf(path)
 
-    # =========================
-    # STEP 2: LEAF VALIDATION
-    # =========================
-    valid_leaf, msg = validate_leaf(cnn_result)
+    # STEP 2: VALIDATE LEAF
+    valid_leaf, msg = validate_leaf(cnn_result, path)
     if not valid_leaf:
         return jsonify({
             "status": "retake",
@@ -171,62 +184,40 @@ def analyze():
             "message": msg
         })
 
-    # =========================
-    # STEP 3: SOIL VALIDATION
-    # =========================
-    
+    # STEP 3: SOIL
     valid_soil, msg = validate_soil(data)
     if not valid_soil:
-        return jsonify({
-            "status": "error",
-            "step": "soil",
-            "message": msg
-        })
+        return jsonify({"status": "error", "step": "soil", "message": msg})
 
-    # =========================
-    # STEP 4: CLIMATE VALIDATION
-    # =========================
+    # STEP 4: CLIMATE
     valid_climate, msg = validate_climate(data)
     if not valid_climate:
-        return jsonify({
-            "status": "error",
-            "step": "climate",
-            "message": msg
-        })
+        return jsonify({"status": "error", "step": "climate", "message": msg})
 
-    # =========================
-    # STEP 5: SCORING
-    # =========================
+    # STEP 5: SCORE
     soil_data = {
-        "ph": float(data["ph"]),
-        "organicMatter": float(data["organicMatter"]),
-        "drainage": float(data["drainage"])
+        "ph": float(data.get("ph", 0)),
+        "organicMatter": float(data.get("organicMatter", 0)),
+        "drainage": float(data.get("drainage", 0))
     }
 
     climate_data = {
-        "temperature": float(data["temperature"]),
-        "humidity": float(data["humidity"]),
-        "rainfall": float(data["rainfall"]),
-        "elevation": float(data["elevation"])
+        "temperature": float(data.get("temperature", 0)),
+        "humidity": float(data.get("humidity", 0)),
+        "rainfall": float(data.get("rainfall", 0)),
+        "elevation": float(data.get("elevation", 0))
     }
 
     score = compute_score(cnn_result["confidence"], soil_data, climate_data)
-
-    # =========================
-    # STEP 6: DECISION
-    # =========================
     decision = rule_based(score)
 
-    # =========================
-    # FINAL RESPONSE
-    # =========================
     return jsonify({
-        "status": "ok",
-        "cnn": cnn_result,
-        "score": score,
-        "decision": decision
-    })
-
+    "status":"ok",
+    "leaf":cnn_result,
+    "recommendation":"Healthy Citrus hystrix leaf detected.",
+})
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=5000, debug=True)
+
+     

@@ -10,16 +10,38 @@ import { Colors } from '../constants/Colors';
 import { CTAButton } from '../components/CTAButton';
 import { computeFinalScore, getVerdict } from '../services/scoring';
 
-// Fixed demo pillar scores (in real app, passed via params or global state)
-const params = useLocalSearchParams<{
-  leafScore?: string;
-  soilScore: string;
-  climateScore?: string;
-}>();
-const leafScore = Number(params.leafScore ?? 0);
-const soilScore = Number(params.soilScore ?? 0);
-const climateScore = Number(params.climateScore ?? 0);
-const finalScore = computeFinalScore(leafScore, soilScore, climateScore);
+const analyzeData = async () => {
+  try {
+
+    const response = await fetch("http://192.168.18.8:5000/analyze",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          soilType: "Loam",
+          ph: 6.5,
+          organicMatter: 7,
+          drainage: 8,
+
+          temperature: 28,
+          humidity: 80,
+          rainfall: 200,
+          elevation: 50
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    console.log(result);
+
+  } catch(error) {
+    console.log(error);
+  }
+};
+
 function BigGauge({ score }: { score: number }) {
   const size = 160;
   const strokeWidth = 12;
@@ -84,11 +106,18 @@ function GuidanceCard({
 }
 
 export default function ResultScreen() {
+  
   const router = useRouter();
-  const params = useLocalSearchParams<{ climateScore?: string }>();
-  const climateScore = params.climateScore ? parseInt(params.climateScore) : 64;
+  const params = useLocalSearchParams<{ 
+    climateScore?: string
+    leafScore?: string;
+    soilScore?: string;
+  }>();
+  const leafScore = Number(params.leafScore ?? 0);
+  const soilScore = Number(params.soilScore ?? 0);
+  const climateScore = Number(params.climateScore ?? 0);
   const finalScore = computeFinalScore(leafScore, soilScore, climateScore);
-  const verdict = getVerdict(finalScore);soilScore
+ const verdict = getVerdict(finalScore);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.green600 }} edges={['top']}>

@@ -15,15 +15,19 @@ export type CameraScannerProps = {
 
 const CameraScanner = ({ mode, onCapture, onCancel }: CameraScannerProps) => {
   const cameraRef = useRef<CameraView>(null);
+
   const [permission, requestPermission] = useCameraPermissions();
 
   const [facing] = useState<"back" | "front">("back");
 
+  const [capturing, setCapturing] = useState(false); 
+
   useEffect(() => {
-    if (!permission?.granted) {
-      requestPermission();
-    }
-  }, []);
+  if (permission && !permission.granted) {
+    requestPermission();
+  }
+}, [permission]);
+
 
   if (!permission) {
     return <Text>Requesting camera permission...</Text>;
@@ -41,17 +45,33 @@ const CameraScanner = ({ mode, onCapture, onCancel }: CameraScannerProps) => {
   }
 
   const takePicture = async () => {
-    if (!cameraRef.current) return;
+  if (!cameraRef.current || capturing) return;
 
+  setCapturing(true);
+
+  try {
     const photo = await cameraRef.current.takePictureAsync({
-      quality: 0.8,
-    });
+    quality: 0.8,
+});
 
-    onCapture({
-      uri: photo.uri,
-      detectedSubject: mode === "leaf" ? "leaf" : "soil",
-    });
-  };
+// Close camera immediately
+onCancel();
+
+// Give LeafScreen time to render
+setTimeout(() => {
+  onCapture({
+    uri: photo.uri,
+    detectedSubject: mode === "leaf" ? "leaf" : "soil",
+  });
+}, 100);
+
+  
+  } catch (err) {
+    console.log(err);
+  } finally {
+    setCapturing(false);
+  }
+};
 
   return (
     <View style={styles.container}>
@@ -83,7 +103,7 @@ const CameraScanner = ({ mode, onCapture, onCancel }: CameraScannerProps) => {
             <View style={styles.captureInner} />
           </TouchableOpacity>
         </View>
-
+        
       </CameraView>
     </View>
   );

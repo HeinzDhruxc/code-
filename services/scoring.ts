@@ -51,7 +51,7 @@ export function getGrade(score: number): string {
   return 'C';
 }
 
-export function getRiskLevel(score: number): string {
+export function getRiskLevel(score: number): string {``
   if (score >= 75) return 'Low';
   if (score >= 55) return 'Med';
   return 'High';
@@ -87,8 +87,28 @@ export function getSoilScore(type: SoilType, ph: number, organicMatter: number, 
   return Math.min(100, Math.max(0, Math.round(base)));
 }
 
-export function getSoilVerdict(type: SoilType): string {
-  return SOIL_VERDICTS[type];
+
+export function getSoilVerdict(type: SoilType, ph: number, organicMatter: number, drainage: number): string {
+
+  const score = getSoilScore(
+    type,
+    ph,
+    organicMatter,
+    drainage
+  );
+ if (score >= 85) {
+    return "Excellent soil conditions for citrus growth.";
+  }
+
+  if (score >= 70) {
+    return "Good soil conditions with minor improvements needed.";
+  }
+
+  if (score >= 55) {
+    return "Moderately suitable soil. Soil improvements recommended.";
+  }
+
+  return "Poor soil conditions. Significant improvement is needed.";
 }
 
 // ─── Leaf Scoring ──────────────────────────────────────────────

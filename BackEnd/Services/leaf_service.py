@@ -6,7 +6,6 @@ import tensorflow as tf
 model = tf.keras.models.load_model("model/leaf_model.h5")
 
 class_names = ["healthy", "diseased"]
-
 def preprocess(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img = img.resize((224, 224))

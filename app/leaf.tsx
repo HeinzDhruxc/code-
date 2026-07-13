@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, Image,
-} from 'react-native';
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+} from "react-native";
+import  AlertModal from "../components/AlertModal";
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Polyline } from 'react-native-svg';
@@ -17,6 +22,10 @@ import * as ImagePicker from 'expo-image-picker';
 type ScreenMode = 'form' | 'camera';
 
 export default function LeafScreen() {
+  
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
   const router = useRouter();
 
   const [mode, setMode] = useState<ScreenMode>('form');
@@ -37,13 +46,10 @@ export default function LeafScreen() {
       type: 'image/jpeg',
     } as any);
 
-    const response = await fetch('http://192.168.18.8:8000/analyze-leaf', {
-      method: 'POST',
-      body: formData,
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await fetch('http://192.168.18.8:5000/analyze', {
+       method: 'POST',
+       body: formData,
+      });
 
     const data = await response.json();
     return data;
@@ -51,31 +57,45 @@ export default function LeafScreen() {
 
   // ✅ UPDATED capture handler
   async function handleCapture(result: CaptureResult) {
-    setCapturedUri(result.uri);
-    setWrongSubject(result.detectedSubject === 'soil');
+  setCapturedUri(result.uri);
 
-    try {
-      const response = await uploadImage(result.uri);
-      setBackendData(response);
-
-      // map backend → UI state
-      if (response.status === 'healthy') {
-        setSelected('h');
-      } else if (response.status === 'diseased') {
-        setSelected('d');
-      } else {
-        setSelected('n');
-      }
-
-    } catch (error) {
-      console.log("Backend error:", error);
-
-      // fallback
-      setSelected('h');
-    }
-
-    setMode('form');
+  // 🚨 Reject if wrong subject (from camera AI)
+  if (result.detectedSubject === 'soil') {
+    setWrongSubject(true);
+    setMode('camera'); // reopen camera immediately
+    return;
   }
+
+  try {
+    const response = await uploadImage(result.uri);
+
+    // 🚨 BACKEND RETAKE (THIS IS WHERE IT GOES)\
+      if (response.status === "retake") {
+    setAlertTitle("Image Validation Failed");
+    setAlertMessage(response.message);
+    setShowAlert(true);
+    return;
+}
+
+    // ✅ VALID RESPONSE
+    setBackendData(response);
+
+    if (
+    response.leaf?.label === "citrus_hystrix" &&
+    response.leaf?.confidence >= 0.75
+    ) {
+     setSelected("h");
+     } else {
+      setSelected("d");
+     }
+
+  } catch (error) {
+    console.log("Backend error:", error);
+    alert("Server error. Try again.");
+  }
+
+  setMode('form');
+}
 
   if (mode === 'camera') {
     return (
@@ -87,7 +107,7 @@ export default function LeafScreen() {
     );
   }
 
-  const pickImageFromGallery = async () => {
+  const imagePicker = async () => {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
   if (!permission.granted) {
@@ -124,7 +144,23 @@ export default function LeafScreen() {
     Colors.amber400;
 
   return (
+    
     <SafeAreaView style={styles.safe}>
+      <AlertModal visible={showAlert}
+        title={alertTitle}
+        message={alertMessage}
+        buttonText="Retake Photo"
+        onPress={() => {
+    setShowAlert(false);
+
+    setCapturedUri(null);
+    setBackendData(null);
+    setSelected(null);
+    setWrongSubject(false);
+
+    setMode("camera");
+}}
+/>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none"
@@ -170,6 +206,11 @@ export default function LeafScreen() {
             ) : (
               <Text style={styles.scanTitle}>Open Leaf Scanner</Text>
             )}
+            
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={imagePicker} style={styles.galleryBtn}>
+               <Text style={{ color: '#fff' }}>Pick from Gallery</Text>
           </TouchableOpacity>
         </SectionCard>
          
@@ -189,32 +230,43 @@ export default function LeafScreen() {
             )}
 
             <Text style={[styles.resultStatus, { color: resultColor }]}>
-              {backendData?.status || data?.status}
+             {backendData?.leaf?.label === "citrus_hystrix" ? "Healthy Citrus hystrix Leaf": data?.status}
             </Text>
 
             <Text style={styles.resultConf}>
               Confidence:
               <Text style={{ fontWeight: '600', color: resultColor }}>
-                {" "}{backendData?.confidence || data?.confidence}
+                {" "}{backendData?.leaf?.confidence 
+                ? `${(backendData.leaf.confidence * 100).toFixed(1)}%`
+                : data?.confidence}
               </Text>
             </Text>
 
             <View style={[styles.resultRec, { backgroundColor: resultBg }]}>
               <Text style={styles.resultRecText}>
-                {backendData?.recommendation || data?.rec}
+                {backendData?.decision || data?.rec}
               </Text>
             </View>
           </SectionCard>
         )}
 
-        <CTAButton
-          label="Continue to Soil Analysis →"
-          onPress={() => router.push({ 
-            pathname: '/soil', 
-            params: { leafScore: backendData?.score ?? 80, 
-            },
-           })}
-        />
+       <CTAButton label="Continue to Soil Analysis →" onPress={() => {
+          if (!backendData) {
+            setAlertTitle("Leaf Required");
+            setAlertMessage(
+             "Please scan a valid Citrus hystrix leaf before continuing."
+        );
+          setShowAlert(true);
+          return;
+        }   
+              router.push({
+                pathname: "/soil",
+                params: {
+                leafScore: Math.round(backendData.leaf.confidence * 100),
+             },
+         });
+       }}
+    />
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -273,4 +325,13 @@ const styles = StyleSheet.create({
 
   warningBanner: { padding: 10, backgroundColor: '#FFE0B2' },
   warningText: { color: 'orange' },
+
+  galleryBtn: {
+  position: 'absolute',
+  bottom: 40,
+  alignSelf: 'center',
+  backgroundColor: '#333',
+  padding: 12,
+  borderRadius: 10,
+}
 });

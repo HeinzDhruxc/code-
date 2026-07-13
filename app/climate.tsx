@@ -11,7 +11,7 @@ import { StepBar } from '../components/StepBar';
 import { SectionCard } from '../components/SectionCard';
 import { CTAButton } from '../components/CTAButton';
 import {
-  computeClimateScore, getGrade, getRiskLevel, ClimateInput,
+  computeClimateScore, getGrade, getRiskLevel, ClimateInput
 } from '../services/scoring';
 
 function SliderRow({ label, value, min, max, step, format, onChange }: {
@@ -69,8 +69,8 @@ export default function ClimateScreen() {
     router.push({
       pathname: '/result',
       params: {
-        leafscore: String(leafScore), 
-        soilscore : String(soilScore),
+        leafScore: String(leafScore), 
+        soilScore : String(soilScore),
         climateScore: String (score), },
     });
   }
@@ -115,16 +115,20 @@ export default function ClimateScreen() {
             format={v => Math.round(v) + 'm'}
             onChange={v => setElevation(Math.round(v / 5) * 5)}
           />
-        </SectionCard>
+       </SectionCard>
 
         {/* Live MCDA Score */}
         <SectionCard label="Live MCDA Score">
-          <View style={styles.metricsRow}>
-            <MetricCard value={score + '%'} label="Survivability" bg={Colors.green50} color={Colors.green600} />
-            <MetricCard value={grade} label="MCDA Grade" bg={Colors.teal50} color={Colors.teal600} />
-            <MetricCard value={risk} label="Risk Level" bg={Colors.amber50} color={Colors.amber400} />
+           <View style={styles.metricsRow}>
+                <MetricCard value={`${score}/100`}
+                  label="Climate Score" bg={Colors.green50} color={Colors.green600}
+            />
+
+         <MetricCard value={grade} label="Grade" bg={Colors.teal50} color={Colors.teal600} />
+
+         <MetricCard value={risk} label="Risk" bg={Colors.amber50} color={Colors.amber400}/>
           </View>
-        </SectionCard>
+       </SectionCard>
 
         {/* Optimal reference */}
         <View style={styles.infoCard}>

@@ -1,0 +1,40 @@
+BackEnd/
+node_modules/
+.git/
+.expo/
+dist/
+build/
+coverage/
+
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.rar
+*.7z
+
+__pycache__/
+*.pyc
+
+# Local EAS inspection files
+.eas-inspect/
+.eas/
+
+# Development and testing folders
+BackEnd-Render-Test/
+litert-test/
+
+# Generated Android build files (keep Android source code)
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Temporary backend uploads
+BackEnd/Uploads/temp_images/

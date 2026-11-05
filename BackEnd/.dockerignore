@@ -1,0 +1,45 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local Python environments
+.venv/
+venv/
+env/
+yolo_env/
+
+# Training datasets - NOT needed for inference
+Upper&MiddleDataSet/
+LowerDataSet/
+ValidationDataSet/
+# Keep only the active YOLO model needed for inference
+Yolo-leaf/*
+!Yolo-leaf/runs/
+Yolo-leaf/runs/*
+!Yolo-leaf/runs/leaf_detector-7/
+Yolo-leaf/runs/leaf_detector-7/*
+!Yolo-leaf/runs/leaf_detector-7/weights/
+Yolo-leaf/runs/leaf_detector-7/weights/*
+!Yolo-leaf/runs/leaf_detector-7/weights/best.pt
+
+# Temporary uploaded images
+Uploads/
+
+# Git
+.git/
+.gitignore
+
+# Node / frontend files
+node_modules/
+
+# Logs
+*.log
+# Exclude training datasets and duplicate TFLite models
+DataSet/
+Model/*.tflite
+
+# Exclude unused duplicate CNN models
+Model/best_leaf_model.keras
+Model/leaf_model.h5

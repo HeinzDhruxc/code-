@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
+import { useTheme } from '../context/themecontext';
 
 interface Props {
   total: number;
@@ -8,18 +9,35 @@ interface Props {
 }
 
 export function StepBar({ total, current }: Props) {
+  const { theme } = useTheme();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.surface,
+        },
+      ]}
+    >
       {Array.from({ length: total }).map((_, i) => {
         const isDone = i + 1 < current;
         const isActive = i + 1 === current;
+
         return (
           <View
             key={i}
             style={[
               styles.dot,
-              isDone && styles.done,
-              isActive && styles.active,
+              {
+                backgroundColor: theme.border,
+              },
+              isDone && {
+                backgroundColor: Colors.green200,
+              },
+              isActive && {
+                backgroundColor: theme.primary,
+              },
             ]}
           />
         );
@@ -34,14 +52,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 20,
     paddingVertical: 16,
-    backgroundColor: Colors.white,
   },
+
   dot: {
     flex: 1,
     height: 4,
     borderRadius: 2,
-    backgroundColor: Colors.gray100,
   },
-  active: { backgroundColor: Colors.green400 },
-  done: { backgroundColor: Colors.green200 },
 });

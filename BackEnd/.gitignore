@@ -1,2 +1,10 @@
 ﻿Model/*.h5
 Model/*.keras
+
+# Include active Citruspecs CNN models
+!Model/lower_model.keras
+!Model/upper_middle_model.keras
+!Model/validator_model.keras
+
+# TFLite models are used by the mobile app under assets/models/
+Model/*.tflite

@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import Svg, { Polyline } from 'react-native-svg';
 import { Colors } from '../constants/Colors';
+import { useTheme } from '../context/themecontext';
 import { StepBar } from '../components/StepBar';
 import { SectionCard } from '../components/SectionCard';
 import { CTAButton } from '../components/CTAButton';
@@ -46,201 +47,444 @@ const RIBBON_TEST: {
   },
 ];
 
-function SliderRow({ label, value, min, max, step, format, onChange, accent = Colors.teal400 }: {
-  label: string; value: number; min: number; max: number; step: number;
-  format: (v: number) => string; onChange: (v: number) => void; accent?: string;
+function SliderRow({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format,
+  onChange,
+  accent,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  onChange: (v: number) => void;
+  accent?: string;
 }) {
+  const { theme } = useTheme();
+  const sliderAccent = accent ?? theme.primary;
+
   return (
     <View style={styles.sliderRow}>
       <View style={styles.sliderLabelRow}>
-        <Text style={styles.sliderLabel}>{label}</Text>
-        <Text style={[styles.sliderValue, { color: accent }]}>{format(value)}</Text>
+        <Text style={[styles.sliderLabel, { color: theme.textSecondary }]}>
+          {label}
+        </Text>
+
+        <Text style={[styles.sliderValue, { color: sliderAccent }]}>
+          {format(value)}
+        </Text>
       </View>
+
       <Slider
         style={styles.slider}
-        minimumValue={min} maximumValue={max} step={step} value={value}
+        minimumValue={min}
+        maximumValue={max}
+        step={step}
+        value={value}
         onValueChange={onChange}
-        minimumTrackTintColor={accent}
-        maximumTrackTintColor={Colors.gray100}
-        thumbTintColor={Colors.teal600}
+        minimumTrackTintColor={sliderAccent}
+        maximumTrackTintColor={theme.border}
+        thumbTintColor={sliderAccent}
       />
     </View>
   );
 }
+
 export default function SoilScreen() {
   const router = useRouter();
-  const [soilType, setSoilType]       = useState<SoilType>('loam');
+  const { theme } = useTheme();
+
+  const [soilType, setSoilType] = useState<SoilType>('loam');
   const [ph, setPh] = useState(7);
 
-const PH_OPTIONS = [
-  {
-    label: "Vinegar",
-    description: "Soil forms bubbles or foam after adding vinegar (Alkaline)",
-    value: 8,
-  },
-  {
-    label: "Baking Soda",
-    description: "Soil forms bubbles or foam after adding baking soda (Acidic)",
-    value: 5,
-  },
-  {
-    label: "Neutral",
-    description: "No reaction with either vinegar or baking soda",
-    value: 7,
-  },
-];
-  const [organicMatter, setOrganicMatter] = useState(4.2);
-  const [drainage, setDrainage]       = useState(8);
+  const PH_OPTIONS = [
+    {
+      label: "Vinegar",
+      description: "Soil forms bubbles or foam after adding vinegar (Alkaline)",
+      value: 8,
+    },
+    {
+      label: "Baking Soda",
+      description: "Soil forms bubbles or foam after adding baking soda (Acidic)",
+      value: 5,
+    },
+    {
+      label: "Neutral",
+      description: "No reaction with either vinegar or baking soda",
+      value: 7,
+    },
+  ];
 
   const params = useLocalSearchParams<{
   leafScore?: string;
-  soilScore?: string;
- }>();
-const leafScore = Number(params.leafScore ?? 0); // Default to 80 if not provided or invalid
+  leafLabel?: string;
+  leafAssessments?: string;
+}>();
+
+  const leafScore = Number(params.leafScore ?? 0);
+const leafLabel = String(params.leafLabel ?? "");
+
+const leafAssessments = String(
+  params.leafAssessments ?? "[]"
+);
 
 const soilScore = getSoilScore(
   soilType,
-  ph,
-  organicMatter,
-  drainage
+  ph
 );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none"
-            stroke={Colors.gray800} strokeWidth={2} strokeLinecap="round">
+    <SafeAreaView
+      style={[
+        styles.safe,
+        {
+          backgroundColor: theme.background,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: theme.surface,
+            borderBottomColor: theme.border,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={[
+            styles.backBtn,
+            {
+              backgroundColor: theme.surfaceSecondary,
+            },
+          ]}
+        >
+          <Svg
+            width={18}
+            height={18}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={theme.textPrimary}
+            strokeWidth={2}
+            strokeLinecap="round"
+          >
             <Polyline points="15,18 9,12 15,6" />
           </Svg>
         </TouchableOpacity>
+
         <View>
-          <Text style={styles.pageTitle}>Soil Classification</Text>
-          <Text style={styles.pageSub}>Step 2 of 3</Text>
+          <Text style={[styles.pageTitle, { color: theme.textPrimary }]}>
+            Soil Classification
+          </Text>
+
+          <Text style={[styles.pageSub, { color: theme.textMuted }]}>
+            Step 2 of 3
+          </Text>
         </View>
       </View>
 
       <StepBar total={3} current={2} />
 
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={[
+          styles.body,
+          {
+            backgroundColor: theme.background,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <SectionCard label="Soil Type">
+          <View style={styles.soilGrid}>
+            {RIBBON_TEST.map((soil) => (
+              <TouchableOpacity
+                key={soil.id}
+                style={[
+                  styles.soilChip,
+                  {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                  },
+                  soilType === soil.id && {
+                    borderColor: theme.primary,
+                    backgroundColor: theme.primaryLight,
+                  },
+                ]}
+                onPress={() => setSoilType(soil.id)}
+              >
+                <Text style={styles.soilEmoji}>{soil.emoji}</Text>
 
-    <SectionCard label="Soil Type">
-      <View style={styles.soilGrid}>
-        {RIBBON_TEST.map((soil) => (
-          <TouchableOpacity
-            key={soil.id}
-            style={[
-            styles.soilChip,
-            soilType === soil.id && styles.soilChipSelected,
-           ]}
-            onPress={() => setSoilType(soil.id)}
-          >
-           <Text style={styles.soilEmoji}>{soil.emoji}</Text>
-           <Text style={styles.soilName}>{soil.label}</Text>
-           <Text style={styles.soilDesc}>{soil.desc}</Text>
-         </TouchableOpacity>
-        ))}
-      </View>
-   </SectionCard>
+                <Text style={[styles.soilName, { color: theme.textPrimary }]}>
+                  {soil.label}
+                </Text>
 
-        {/* Metrics sliders */}
-        <SectionCard label="Additional Soil Information">
-    
-
-    <View style={{ marginBottom: 18 }}>
-  <Text style={styles.sliderLabel}>Soil pH Test</Text>
-  <Text style={styles.soilDesc}>
-    Add vinegar to the soil. If it bubbles, select Vinegar.
-    Otherwise, add baking soda. If it bubbles, select Baking Soda.
-    If neither reacts, select Neutral.
-  </Text>
-
-  {PH_OPTIONS.map((option) => (
-    <TouchableOpacity
-      key={option.label}
-      style={[
-        styles.soilChip,
-        ph === option.value && styles.soilChipSelected,
-        { width: "100%", marginTop: 10 },
-      ]}
-      onPress={() => setPh(option.value)}
-    >
-      <Text style={styles.soilName}>{option.label}</Text>
-      <Text style={styles.soilDesc}>{option.description}</Text>
-    </TouchableOpacity>
-  ))}
-</View>
-
-</SectionCard>
-
-        {/* Dynamic verdict */}
-        <View style={styles.verdictCard}>
-          <View style={styles.verdictHeader}>
-            <View style={styles.verdictDot} />
-            <Text style={styles.verdictTitle}>Suitability Assessment</Text>
+                <Text style={[styles.soilDesc, { color: theme.textMuted }]}>
+                  {soil.desc}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
-          <Text style={styles.verdictText}>{getSoilVerdict(soilType,ph,organicMatter,drainage)}</Text>
+        </SectionCard>
+
+        <SectionCard label="Additional Soil Information">
+          <View style={{ marginBottom: 18 }}>
+            <Text style={[styles.sliderLabel, { color: theme.textPrimary }]}>
+              Soil pH Test
+            </Text>
+
+            <Text style={[styles.soilDesc, { color: theme.textSecondary }]}>
+              Add vinegar to the soil. If it bubbles, select Vinegar.
+              Otherwise, add baking soda. If it bubbles, select Baking Soda.
+              If neither reacts, select Neutral.
+            </Text>
+
+            {PH_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.label}
+                style={[
+                  styles.soilChip,
+                  {
+                    width: '100%',
+                    marginTop: 10,
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                  },
+                  ph === option.value && {
+                    borderColor: theme.primary,
+                    backgroundColor: theme.primaryLight,
+                  },
+                ]}
+                onPress={() => setPh(option.value)}
+              >
+                <Text style={[styles.soilName, { color: theme.textPrimary }]}>
+                  {option.label}
+                </Text>
+
+                <Text style={[styles.soilDesc, { color: theme.textMuted }]}>
+                  {option.description}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </SectionCard>
+
+        <View
+          style={[
+            styles.verdictCard,
+            {
+              backgroundColor: theme.primaryLight,
+              borderColor: theme.border,
+            },
+          ]}
+        >
+          <View style={styles.verdictHeader}>
+            <View
+              style={[
+                styles.verdictDot,
+                {
+                  backgroundColor: theme.primary,
+                },
+              ]}
+            />
+
+            <Text
+              style={[
+                styles.verdictTitle,
+                {
+                  color: theme.primary,
+                },
+              ]}
+            >
+              Suitability Assessment
+            </Text>
+          </View>
+
+          <Text
+            style={[
+              styles.verdictText,
+              {
+                color: theme.textSecondary,
+              },
+            ]}
+          >
+            {getSoilVerdict(soilType, ph)}
+          </Text>
         </View>
 
-        <CTAButton label="Continue to Climate Data →" onPress={() =>
-          router.push({ 
-          pathname: '/climate', 
-          params: { 
-            leafScore: String(leafScore),
-            soilScore: String(soilScore),
-            soilType, 
-            ph: String(ph),
-            organicMatter: String(organicMatter),
-            drainage: String(drainage),
-          }
-             }, 
-        )} />
+        <CTAButton
+          label="Continue to Climate Data →"
+          onPress={() => {
+           router.push({
+  pathname: "/climate",
+  params: {
+    leafScore: String(leafScore),
+    leafLabel,
+
+    // NEW: keep all 3 canopy leaf results
+    leafAssessments,
+
+    soilScore: String(soilScore),
+    soilType,
+    ph: String(ph),
+  },
+});
+
+            console.log("SOIL -> CLIMATE");
+
+            console.log({
+              leafScore,
+              leafLabel,
+              soilScore,
+              soilType,
+              ph,
+            });
+          }}
+        />
+
         <View style={{ height: 40 }} />
       </ScrollView>
-     </SafeAreaView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.white },
+  safe: {
+    flex: 1,
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    padding: 16, borderBottomWidth: 1, borderBottomColor: Colors.gray100,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderBottomWidth: 1,
   },
+
   backBtn: {
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: Colors.gray50, alignItems: 'center', justifyContent: 'center',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pageTitle: { fontSize: 17, fontWeight: '500', color: Colors.gray800 },
-  pageSub:   { fontSize: 12, color: Colors.gray400 },
-  body: { flex: 1, backgroundColor: Colors.gray50, padding: 20 },
 
-  demoNote: { fontSize: 12, color: Colors.gray400, marginBottom: 12, lineHeight: 18 },
+  pageTitle: {
+    fontSize: 17,
+    fontWeight: '500',
+  },
 
-  soilGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pageSub: {
+    fontSize: 12,
+  },
+
+  body: {
+    flex: 1,
+    padding: 20,
+  },
+
+  demoNote: {
+    fontSize: 12,
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+
+  soilGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+
   soilChip: {
-    width: '48%', padding: 12, borderRadius: 12,
-    borderWidth: 1.5, borderColor: Colors.gray100,
-    backgroundColor: Colors.white, alignItems: 'center',
+    width: '48%',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: 'center',
   },
-  soilChipSelected: { borderColor: Colors.teal400, backgroundColor: Colors.teal50 },
-  soilEmoji:        { fontSize: 20, marginBottom: 4 },
-  soilName:         { fontSize: 13, fontWeight: '500', color: Colors.gray800 },
-  soilNameSelected: { color: Colors.teal600 },
-  soilDesc:         { fontSize: 10, color: Colors.gray400, marginTop: 2 },
-  
-  sliderRow: { marginBottom: 18 },
-  sliderLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  sliderLabel: { fontSize: 13, fontWeight: '500', color: Colors.gray600 },
-  sliderValue: { fontSize: 13, fontWeight: '600' },
-  slider: { width: '100%', height: 36 },
+
+  soilChipSelected: {
+    // Selection colors are now handled dynamically with theme.primary
+    // and theme.primaryLight.
+  },
+
+  soilEmoji: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+
+  soilName: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  soilNameSelected: {
+    fontWeight: '600',
+  },
+
+  soilDesc: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+
+  sliderRow: {
+    marginBottom: 18,
+  },
+
+  sliderLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+
+  sliderLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  sliderValue: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  slider: {
+    width: '100%',
+    height: 36,
+  },
 
   verdictCard: {
-    backgroundColor: Colors.teal50, borderWidth: 1, borderColor: Colors.teal200,
-    borderRadius: 18, padding: 16, marginBottom: 16,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
   },
-  verdictHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  verdictDot:    { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.teal400 },
-  verdictTitle:  { fontSize: 13, fontWeight: '500', color: Colors.teal800 },
-  verdictText:   { fontSize: 13, color: Colors.teal600, lineHeight: 20 },
+
+  verdictHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+
+  verdictDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+
+  verdictTitle: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  verdictText: {
+    fontSize: 13,
+    lineHeight: 20,
+  },
 });

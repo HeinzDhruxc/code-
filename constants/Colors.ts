@@ -44,6 +44,60 @@ export const Colors = {
   black: '#1A1A1A',
 };
 
+// ==========================================
+// LIGHT THEME
+// ==========================================
+
+export const LightTheme = {
+  background: Colors.gray50,
+  surface: Colors.white,
+  surfaceSecondary: '#F8F7F2',
+
+  textPrimary: Colors.gray800,
+  textSecondary: Colors.gray600,
+  textMuted: Colors.gray400,
+
+  border: Colors.gray100,
+
+  primary: Colors.green600,
+  primaryDark: Colors.green800,
+  primaryLight: Colors.green50,
+
+  success: Colors.green600,
+  danger: Colors.danger,
+
+  hero: Colors.green600,
+};
+
+// ==========================================
+// DARK THEME
+// ==========================================
+
+export const DarkTheme = {
+  background: '#111A14',
+  surface: '#1B261E',
+  surfaceSecondary: '#243128',
+
+  textPrimary: '#F1F4EE',
+  textSecondary: '#C4CEC3',
+  textMuted: '#8D998D',
+
+  border: '#344238',
+
+  primary: Colors.green200,
+  primaryDark: Colors.green100,
+  primaryLight: '#29401F',
+
+  success: Colors.green200,
+  danger: Colors.danger,
+
+  hero: Colors.green900,
+};
+
+// ==========================================
+// OTHER DESIGN VALUES
+// ==========================================
+
 export const FontSize = {
   xs: 10,
   sm: 11,
